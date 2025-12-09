@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monetary Policy Simulator</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* Custom scrollbar for the table */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f5f9; 
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+        
+        /* Smooth transitions for value updates */
+        .stat-value {
+            transition: color 0.3s ease;
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-10 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="bg-blue-600 text-white p-2 rounded-lg">
+                    <i class="fa-solid fa-scale-balanced text-xl"></i>
+                </div>
+                <h1 class="text-xl font-bold text-slate-900 tracking-tight">FedSim <span class="font-normal text-slate-500">| Monetary Policy Lab</span></h1>
+            </div>
+            <div class="flex items-center gap-4">
+                <div class="text-sm text-right hidden sm:block">
+                    <p class="font-semibold text-slate-700">Target Inflation: 2.0%</p>
+                    <p class="text-slate-500 text-xs">Maintain stability</p>
+                </div>
+                <button onclick="resetSimulation()" class="bg-slate-100 hover:bg-slate-200 text-slate-600 px-3 py-2 rounded-md text-sm transition-colors border border-slate-300" aria-label="Reset Simulation">
+                    <i class="fa-solid fa-rotate-right mr-2"></i>Reset
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow container mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <!-- Dashboard Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+            
+            <!-- Key Metrics Panel -->
+            <div class="lg:col-span-1 space-y-6">
+                <!-- Current Period Card -->
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                    <h2 class="text-slate-500 text-sm font-semibold uppercase tracking-wider mb-1">Timeline</h2>
+                    <div class="flex justify-between items-end">
+                        <span class="text-4xl font-extrabold text-slate-800" id="displayPeriod">Q1</span>
+                        <span class="text-sm text-slate-400 mb-1">Fiscal Quarter</span>
+                    </div>
+                </div>
+
+                <!-- Inflation Card -->
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 relative overflow-hidden">
+                    <div class="absolute top-0 right-0 p-4 opacity-10">
+                        <i class="fa-solid fa-percent text-6xl text-red-600"></i>
+                    </div>
+                    <h2 class="text-slate-500 text-sm font-semibold uppercase tracking-wider mb-1">Current Inflation</h2>
+                    <div class="flex items-baseline gap-2">
+                        <span class="text-5xl font-extrabold text-slate-800 stat-value" id="displayInflation">0.0%</span>
+                    </div>
+                    <div class="mt-4 w-full bg-slate-100 rounded-full h-2.5">
+                        <div id="inflationBar" class="bg-blue-600 h-2.5 rounded-full transition-all duration-1000" style="width: 45%"></div>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-2 flex justify-between">
+                        <span>Deflation</span>
+                        <span>Hyperinflation</span>
+                    </p>
+                </div>
+
+                <!-- Fed Funds Rate Card -->
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 relative overflow-hidden">
+                    <div class="absolute top-0 right-0 p-4 opacity-10">
+                        <i class="fa-solid fa-landmark text-6xl text-blue-600"></i>
+                    </div>
+                    <h2 class="text-slate-500 text-sm font-semibold uppercase tracking-wider mb-1">Federal Funds Rate</h2>
+                    <div class="flex items-baseline gap-2">
+                        <span class="text-5xl font-extrabold text-blue-700 stat-value" id="displayInterest">5.0%</span>
+                    </div>
+                    <p class="text-sm text-slate-500 mt-2">Cost of borrowing money</p>
+                </div>
+
+                <!-- Advisor Panel -->
+                <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-4">
+                    <div class="flex gap-3">
+                        <div class="mt-1"><i class="fa-solid fa-user-tie text-indigo-600"></i></div>
+                        <div>
+                            <h3 class="font-bold text-indigo-900 text-sm">Economic Advisor</h3>
+                            <p class="text-indigo-800 text-sm mt-1 leading-relaxed" id="advisorText">
+                                Welcome, Chair. Inflation is currently unstable. Use interest rates to guide the economy back to the 2% target. Remember, policy changes take time to effect the market.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chart & Controls Panel -->
+            <div class="lg:col-span-2 flex flex-col gap-6">
+                
+                <!-- Chart Container -->
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 flex-grow h-[400px]">
+                    <canvas id="mainChart"></canvas>
+                </div>
+
+                <!-- Control Center -->
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                    <h2 class="text-slate-800 font-bold mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-gavel text-slate-600"></i> Policy Decision
+                    </h2>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <button onclick="makeDecision('lower')" class="group relative flex flex-col items-center justify-center p-4 border-2 border-emerald-100 bg-emerald-50 hover:bg-emerald-100 hover:border-emerald-300 rounded-xl transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2">
+                            <div class="bg-white p-2 rounded-full shadow-sm mb-2 group-hover:scale-110 transition-transform">
+                                <i class="fa-solid fa-arrow-trend-down text-emerald-600 text-xl"></i>
+                            </div>
+                            <span class="font-bold text-emerald-900">Lower Rates</span>
+                            <span class="text-xs text-emerald-700 mt-1">Stimulates Economy</span>
+                            <span class="text-xs text-emerald-600 opacity-70 mt-1">(-0.50%)</span>
+                        </button>
+
+                        <button onclick="makeDecision('maintain')" class="group relative flex flex-col items-center justify-center p-4 border-2 border-slate-100 bg-slate-50 hover:bg-slate-100 hover:border-slate-300 rounded-xl transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2">
+                            <div class="bg-white p-2 rounded-full shadow-sm mb-2 group-hover:scale-110 transition-transform">
+                                <i class="fa-solid fa-pause text-slate-600 text-xl"></i>
+                            </div>
+                            <span class="font-bold text-slate-900">Maintain</span>
+                            <span class="text-xs text-slate-700 mt-1">Wait & See</span>
+                             <span class="text-xs text-slate-600 opacity-70 mt-1">(No Change)</span>
+                        </button>
+
+                        <button onclick="makeDecision('raise')" class="group relative flex flex-col items-center justify-center p-4 border-2 border-rose-100 bg-rose-50 hover:bg-rose-100 hover:border-rose-300 rounded-xl transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:ring-offset-2">
+                            <div class="bg-white p-2 rounded-full shadow-sm mb-2 group-hover:scale-110 transition-transform">
+                                <i class="fa-solid fa-arrow-trend-up text-rose-600 text-xl"></i>
+                            </div>
+                            <span class="font-bold text-rose-900">Raise Rates</span>
+                            <span class="text-xs text-rose-700 mt-1">Cools Inflation</span>
+                             <span class="text-xs text-rose-600 opacity-70 mt-1">(+0.50%)</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- History Table -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="bg-slate-50 px-6 py-4 border-b border-slate-200 flex justify-between items-center">
+                <h3 class="font-bold text-slate-700">Policy History Log</h3>
+                <span class="text-xs text-slate-500 bg-white px-2 py-1 rounded border border-slate-200">Local Storage Active</span>
+            </div>
+            <div class="overflow-x-auto max-h-80 custom-scrollbar">
+                <table class="w-full text-sm text-left">
+                    <thead class="text-xs text-slate-500 uppercase bg-slate-50 sticky top-0 z-10 shadow-sm">
+                        <tr>
+                            <th scope="col" class="px-6 py-3">Quarter</th>
+                            <th scope="col" class="px-6 py-3">Decision</th>
+                            <th scope="col" class="px-6 py-3">Fed Funds Rate</th>
+                            <th scope="col" class="px-6 py-3">Resulting Inflation</th>
+                            <th scope="col" class="px-6 py-3">Lag Effect Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyTableBody" class="divide-y divide-slate-100">
+                        <!-- Rows generated by JS -->
+                    </tbody>
+                </table>
+            </div>
+            <!-- Empty State for Table -->
+            <div id="emptyTableState" class="hidden p-8 text-center">
+                <p class="text-slate-400 italic">No policy decisions recorded yet.</p>
+            </div>
+        </div>
+    </main>
+
+    <footer class="bg-white border-t border-slate-200 mt-auto py-6">
+        <div class="container mx-auto px-4 text-center text-slate-400 text-sm">
+            <p>Macroeconomic Simulation Lab &copy; 2024.</p>
+        </div>
+    </footer>
+
+    <!-- Logic -->
+    <script>
+        // --- Configuration & Constants ---
+        const CHART_LENGTH = 12; // How many data points to show on x-axis initially
+        const TARGET_INFLATION = 2.0;
+        
+        // --- State Management ---
+        let state = {
+            period: 0,
+            inflationRate: 0,
+            interestRate: 5.0,
+            history: [],
+            // The queue for delayed effects. 
+            // index 0: Effect hitting NEXT period (Period + 1)
+            // index 1: Effect hitting TWO periods from now (Period + 2)
+            lagQueue: [0, 0] 
+        };
+
+        // --- Chart Instance ---
+        let mainChart = null;
+
+        // --- Initialization ---
+        document.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            initChart();
+            updateUI();
+        });
+
+        // --- Core Game Logic ---
+
+        function initSimulation() {
+            // Random start between 0 and 10%
+            const startInflation = parseFloat((Math.random() * 10).toFixed(2));
+            
+            state = {
+                period: 1,
+                inflationRate: startInflation,
+                interestRate: 5.0,
+                history: [],
+                lagQueue: [0, 0] // No pending effects initially
+            };
+            
+            // Initial log entry
+            logHistory("Initial State", 0, 0); // 0 change
+            saveState();
+        }
+
+        function makeDecision(action) {
+            let rateChange = 0;
+            let inflationImpact = 0; // The impact that will happen 2 periods later
+
+            // 1. Determine Immediate Rate Change & Future Inflation Impact
+            if (action === 'lower') {
+                rateChange = -0.5;
+                // Lowering rates stimulates economy -> Inflation UP later
+                inflationImpact = 1.25; 
+            } else if (action === 'raise') {
+                rateChange = 0.5;
+                // Raising rates cools economy -> Inflation DOWN later
+                inflationImpact = -1.25;
+            } else {
+                rateChange = 0;
+                // Maintaining -> Slight drift towards neutral or random small noise
+                inflationImpact = (Math.random() * 0.4) - 0.2; 
+            }
+
+            // 2. Update Interest Rate Immediately
+            state.interestRate = parseFloat((state.interestRate + rateChange).toFixed(2));
+            if(state.interestRate < 0) state.interestRate = 0; // Zero lower bound
+
+            // 3. Process The Lag Queue
+            // Pop the effect that was scheduled for "now" (which was index 0)
+            const currentEffect = state.lagQueue.shift();
+            
+            // Push the NEW effect to the end of the queue (creating the 2-period delay)
+            // Random noise is added here to simulate market unpredictability
+            const noise = (Math.random() * 0.5) - 0.25; 
+            state.lagQueue.push(inflationImpact + noise);
+
+            // 4. Update Inflation based on the effect popping off the queue
+            // We also add a small "Natural Drift" if inflation is very high/low to simulate market corrections
+            state.inflationRate = state.inflationRate + currentEffect;
+            
+            // Hard caps for sanity
+            if (state.inflationRate < -2) state.inflationRate = -2; // Deflation floor
+            if (state.inflationRate > 25) state.inflationRate = 25; // Hyperinflation cap
+            state.inflationRate = parseFloat(state.inflationRate.toFixed(2));
+
+            // 5. Advance Period
+            state.period++;
+
+            // 6. Generate Advisor Message
+            const advisorMsg = generateAdvisorMessage(action, currentEffect, state.inflationRate);
+
+            // 7. Log & Save
+            logHistory(action, rateChange, currentEffect);
+            saveState();
+            updateUI(advisorMsg);
+        }
+
+        function generateAdvisorMessage(action, realizedEffect, currentInflation) {
+            let msg = "";
+            
+            // Contextualize the immediate action
+            if (action === 'raise') msg += "You tightened policy. Interest rates are up. ";
+            if (action === 'lower') msg += "You loosened policy. Cheap money is entering the system. ";
+            if (action === 'maintain') msg += "You held rates steady. ";
+
+            // Contextualize what just happened (the lag effect)
+            if (Math.abs(realizedEffect) > 0.1) {
+                if (realizedEffect > 0) {
+                    msg += "<b>Warning:</b> Policy decisions from 2 quarters ago are now causing prices to rise! ";
+                } else {
+                    msg += "<b>Good news:</b> Restrictive measures from 2 quarters ago are finally cooling prices down. ";
+                }
+            } else {
+                msg += "Market response is relatively neutral this quarter. ";
+            }
+
+            // Target warning
+            const gap = Math.abs(currentInflation - TARGET_INFLATION);
+            if (gap < 0.5) msg += "We are right on target!";
+            else if (currentInflation > 8) msg += "Inflation is dangerously high!";
+            
+            return msg;
+        }
+
+        function logHistory(action, rateChange, lagImpact) {
+            const entry = {
+                period: state.period,
+                action: action,
+                rateChange: rateChange,
+                inflation: state.inflationRate,
+                interest: state.interestRate,
+                lagImpact: lagImpact // What hit us this turn
+            };
+            state.history.push(entry);
+        }
+
+        // --- Persistence ---
+
+        function saveState() {
+            localStorage.setItem('fedSimState', JSON.stringify(state));
+        }
+
+        function loadState() {
+            const saved = localStorage.getItem('fedSimState');
+            if (saved) {
+                state = JSON.parse(saved);
+                // Handle chart data re-population in updateUI
+            } else {
+                initSimulation();
+            }
+        }
+
+        function resetSimulation() {
+            if(confirm("Are you sure you want to reset the simulation? All history will be lost.")) {
+                localStorage.removeItem('fedSimState');
+                initSimulation();
+                
+                // Reset chart
+                mainChart.data.labels = [];
+                mainChart.data.datasets.forEach((dataset) => {
+                    dataset.data = [];
+                });
+                mainChart.update();
+                
+                updateUI();
+            }
+        }
+
+        // --- UI & Rendering ---
+
+        function updateUI(advisorText = null) {
+            // Update Stats
+            document.getElementById('displayPeriod').innerText = `Q${state.period}`;
+            
+            const infEl = document.getElementById('displayInflation');
+            infEl.innerText = `${state.inflationRate.toFixed(1)}%`;
+            infEl.className = `text-5xl font-extrabold stat-value ${getInflationColor(state.inflationRate)}`;
+            
+            document.getElementById('displayInterest').innerText = `${state.interestRate.toFixed(2)}%`;
+
+            // Update Advisor
+            if (advisorText) {
+                const advEl = document.getElementById('advisorText');
+                advEl.innerHTML = advisorText;
+                // Trigger simple animation
+                advEl.parentElement.classList.remove('fade-in');
+                void advEl.parentElement.offsetWidth; // trigger reflow
+                advEl.parentElement.classList.add('fade-in');
+            }
+
+            // Update Bar Visual
+            const bar = document.getElementById('inflationBar');
+            let width = (state.inflationRate / 15) * 100; // 15% is "full bar" roughly
+            if (width > 100) width = 100;
+            if (width < 0) width = 0; // Deflation
+            bar.style.width = `${width}%`;
+            bar.className = `h-2.5 rounded-full transition-all duration-1000 ${getInflationColorBg(state.inflationRate)}`;
+
+            // Update Chart
+            updateChart();
+
+            // Update Table
+            renderTable();
+        }
+
+        function getInflationColor(rate) {
+            const dist = Math.abs(rate - TARGET_INFLATION);
+            if (dist < 1) return "text-emerald-600";
+            if (dist < 3) return "text-yellow-600";
+            return "text-red-600";
+        }
+        
+        function getInflationColorBg(rate) {
+            const dist = Math.abs(rate - TARGET_INFLATION);
+            if (dist < 1) return "bg-emerald-500";
+            if (dist < 3) return "bg-yellow-500";
+            return "bg-red-500";
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('historyTableBody');
+            const emptyState = document.getElementById('emptyTableState');
+            
+            if (state.history.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            
+            // Rebuild table (in reverse order to show newest first)
+            let html = '';
+            [...state.history].reverse().forEach(row => {
+                let actionBadge = '';
+                if(row.action === 'lower') actionBadge = '<span class="bg-emerald-100 text-emerald-800 text-xs font-medium px-2.5 py-0.5 rounded border border-emerald-200">Lowered (-0.5%)</span>';
+                else if(row.action === 'raise') actionBadge = '<span class="bg-rose-100 text-rose-800 text-xs font-medium px-2.5 py-0.5 rounded border border-rose-200">Raised (+0.5%)</span>';
+                else actionBadge = '<span class="bg-slate-100 text-slate-800 text-xs font-medium px-2.5 py-0.5 rounded border border-slate-200">Maintained</span>';
+
+                if(row.action === 'Initial State') actionBadge = '<span class="bg-gray-100 text-gray-800 text-xs font-medium px-2.5 py-0.5 rounded">Start</span>';
+
+                // Lag logic display
+                let lagText = "None";
+                if (row.lagImpact > 0.1) lagText = `<span class="text-rose-600 flex items-center gap-1"><i class="fa-solid fa-arrow-up"></i> Previous Cut Hit</span>`;
+                else if (row.lagImpact < -0.1) lagText = `<span class="text-emerald-600 flex items-center gap-1"><i class="fa-solid fa-arrow-down"></i> Previous Hike Hit</span>`;
+                else if (row.period > 1) lagText = `<span class="text-slate-400">Neutral Effect</span>`;
+
+                html += `
+                    <tr class="bg-white border-b hover:bg-slate-50 transition-colors">
+                        <td class="px-6 py-4 font-medium text-slate-900">Q${row.period}</td>
+                        <td class="px-6 py-4">${actionBadge}</td>
+                        <td class="px-6 py-4 font-mono text-blue-600">${row.interest.toFixed(2)}%</td>
+                        <td class="px-6 py-4 font-mono font-bold ${getInflationColor(row.inflation)}">${row.inflation.toFixed(2)}%</td>
+                        <td class="px-6 py-4 text-xs">${lagText}</td>
+                    </tr>
+                `;
+            });
+            tbody.innerHTML = html;
+        }
+
+        // --- Chart.js Setup ---
+
+        function initChart() {
+            const ctx = document.getElementById('mainChart').getContext('2d');
+            
+            Chart.defaults.font.family = "'Inter', sans-serif";
+            Chart.defaults.color = '#64748b';
+            
+            mainChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [
+                        {
+                            label: 'Inflation Rate',
+                            data: [],
+                            borderColor: '#ef4444', // Red-500
+                            backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                            borderWidth: 3,
+                            tension: 0.3,
+                            fill: true,
+                            yAxisID: 'y'
+                        },
+                        {
+                            label: 'Interest Rate (Fed Funds)',
+                            data: [],
+                            borderColor: '#2563eb', // Blue-600
+                            backgroundColor: 'transparent',
+                            borderWidth: 2,
+                            borderDash: [5, 5],
+                            tension: 0.1,
+                            yAxisID: 'y'
+                        },
+                        {
+                            label: 'Target (2%)',
+                            data: [],
+                            borderColor: '#10b981', // Emerald-500
+                            borderWidth: 1,
+                            pointRadius: 0,
+                            yAxisID: 'y'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false,
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                usePointStyle: true,
+                                boxWidth: 8
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(15, 23, 42, 0.9)',
+                            padding: 12,
+                            cornerRadius: 8,
+                            titleFont: { size: 13 },
+                            bodyFont: { size: 13 }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: {
+                                display: false
+                            },
+                            title: {
+                                display: true,
+                                text: 'Fiscal Quarters'
+                            }
+                        },
+                        y: {
+                            grid: {
+                                color: '#f1f5f9'
+                            },
+                            title: {
+                                display: true,
+                                text: 'Rate (%)'
+                            },
+                            suggestedMin: 0,
+                            suggestedMax: 10
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateChart() {
+            if (!mainChart) return;
+
+            // Extract data from history
+            const labels = state.history.map(h => `Q${h.period}`);
+            const inflationData = state.history.map(h => h.inflation);
+            const interestData = state.history.map(h => h.interest);
+            const targetData = state.history.map(() => TARGET_INFLATION);
+
+            mainChart.data.labels = labels;
+            mainChart.data.datasets[0].data = inflationData;
+            mainChart.data.datasets[1].data = interestData;
+            mainChart.data.datasets[2].data = targetData;
+
+            mainChart.update();
+        }
+
+    </script>
+</body>
+</html>
